@@ -1,0 +1,33 @@
+{
+  "build": {
+    "core": "stm32",
+    "cpu": "cortex-m4",
+    "extra_flags": "-DSTM32F407xx -DUSE_HAL_DRIVER",
+    "f_cpu": "168000000L",
+    "mcu": "stm32f407zgt6",
+    "product_line": "STM32F407xx",
+    "variant": "STM32F4xx/F407Z(E-G)T"
+  },
+  "debug": {
+    "jlink_device": "STM32F407ZG",
+    "openocd_target": "stm32f4x",
+    "svd_path": "STM32F407.svd"
+  },
+  "frameworks": [
+    "stm32cube"
+  ],
+  "name": "RT-Thread RT-Spark (STM32F407ZGT6)",
+  "upload": {
+    "maximum_ram_size": 196608,
+    "maximum_size": 1048576,
+    "protocol": "cmsis-dap",
+    "protocols": [
+      "cmsis-dap",
+      "stlink",
+      "jlink",
+      "serial"
+    ]
+  },
+  "url": "https://www.rt-thread.org/",
+  "vendor": "RT-Thread"
+}
