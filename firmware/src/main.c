@@ -3,6 +3,37 @@
 #include "task.h"
 #include <stdio.h>
 #include <string.h>
+#include "sensors.h"
+
+static void SensorTask(void *argument) {
+    (void)argument;
+    BabySensorData_t data = {0};
+
+    Sensors_Init();
+    Sensors_ScanAll();
+
+    for (;;) {
+        Sensors_ReadAll(&data);
+
+        int t_i = (int)data.temp_c;
+        int t_f = (int)((data.temp_c - t_i) * 10.0f);
+        if (t_f < 0) t_f = -t_f;
+
+        int h_i = (int)data.humidity_pct;
+        int lux_i = (int)data.lux;
+
+        int ax_mg = (int)(data.accel_g[0] * 1000.0f);
+        int ay_mg = (int)(data.accel_g[1] * 1000.0f);
+        int az_mg = (int)(data.accel_g[2] * 1000.0f);
+
+        printf("[ENV:%s] T=%d.%dC RH=%d%% | [LIGHT:%s] %dlux PS=%u | [IMU:%s] Acc=%d,%d,%dmg\r\n",
+               data.aht10_ok ? "OK" : "ERR", t_i, t_f, h_i,
+               data.ap3216c_ok ? "OK" : "ERR", lux_i, data.proximity,
+               data.icm20608_ok ? "OK" : "ERR", ax_mg, ay_mg, az_mg);
+
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
 
 UART_HandleTypeDef huart1;
 
@@ -46,6 +77,7 @@ int main(void)
     Error_Handler();
   }
 
+  xTaskCreate(SensorTask, "Sensors", 512, NULL, tskIDLE_PRIORITY + 2, NULL);  
   vTaskStartScheduler();
 
   /* Should never reach here */
