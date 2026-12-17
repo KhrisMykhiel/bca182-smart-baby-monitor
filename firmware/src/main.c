@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <string.h>
 #include "sensors.h"
+#include "audio_cry.h"
+#include "alert_led.h"
+#include "lcd_dashboard.h"
 
 static void SensorTask(void *argument) {
     (void)argument;
@@ -31,7 +34,27 @@ static void SensorTask(void *argument) {
                data.ap3216c_ok ? "OK" : "ERR", lux_i, data.proximity,
                data.icm20608_ok ? "OK" : "ERR", ax_mg, ay_mg, az_mg);
 
+AlertMgr_UpdateEnv(data.aht10_ok, (int16_t)(t_i * 10 + t_f), (uint8_t)h_i);
+        AlertMgr_UpdateLight(data.ap3216c_ok, (uint16_t)lux_i, data.proximity);
+        AlertMgr_UpdateImu(data.icm20608_ok, (int16_t)ax_mg, (int16_t)ay_mg, (int16_t)az_mg);
+
         vTaskDelay(pdMS_TO_TICKS(1000));
+
+
+
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        
+        CryTelemetry_t audio = {0};
+AudioCry_GetTelemetry(&audio);
+
+int ratio_pct = (int)(audio.cry_band_ratio * 100.0f);
+int16_t raw_l = 0, raw_r = 0;
+const char *es_pins = AudioCry_GetDebugInfo(&raw_l, &raw_r);
+printf("[AUDIO:%s|%s] RMS=%d (%ddBFS) L=%d R=%d ZCR=%dHz Band=%d%% Score=%u\r\n",
+       !audio.codec_ok ? "ERR" : (audio.cry_detected ? "CRY!" : "OK"),
+       es_pins, (int)audio.rms, (int)audio.dbfs,
+       (int)raw_l, (int)raw_r, (int)audio.zcr_hz,
+       ratio_pct, audio.cry_score);
     }
 }
 
@@ -78,6 +101,10 @@ int main(void)
   }
 
   xTaskCreate(SensorTask, "Sensors", 512, NULL, tskIDLE_PRIORITY + 2, NULL);  
+  AudioCry_Init();
+  AlertLed_Init();
+  AlertMgr_Init();
+  LcdDash_Init();
   vTaskStartScheduler();
 
   /* Should never reach here */
